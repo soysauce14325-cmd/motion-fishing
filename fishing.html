@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Motion Fishing Prototype</title>
+
+<style>
+  body {
+    margin: 0;
+    font-family: system-ui, sans-serif;
+    background: linear-gradient(#4fa3ff, #1e4f91);
+    color: white;
+    text-align: center;
+    padding: 20px;
+  }
+
+  h1 { margin-top: 10px; }
+
+  #status {
+    font-size: 1.2em;
+    margin: 20px 0;
+  }
+
+  button {
+    font-size: 1.1em;
+    padding: 15px 25px;
+    border-radius: 12px;
+    border: none;
+    background: #ffffff;
+    color: #1e4f91;
+    margin: 10px;
+  }
+
+  #meter {
+    width: 80%;
+    height: 20px;
+    background: rgba(255,255,255,0.3);
+    margin: 20px auto;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  #fill {
+    height: 100%;
+    width: 0%;
+    background: #00ffcc;
+    transition: width 0.1s;
+  }
+</style>
+</head>
+
+<body>
+
+<h1>🎣 Motion Fishing</h1>
+<div id="status">Tap "Enable Motion" to start</div>
+
+<div id="meter">
+  <div id="fill"></div>
+</div>
+
+<button onclick="enableMotion()">Enable Motion</button>
+<button onclick="castLine()">Cast Line</button>
+
+<script>
+let lastAccel = 0;
+let castPower = 0;
+let fishing = false;
+
+function enableMotion() {
+  if (typeof DeviceMotionEvent.requestPermission === "function") {
+    DeviceMotionEvent.requestPermission().then(permission => {
+      if (permission === "granted") {
+        window.addEventListener("devicemotion", onMotion);
+        status("Motion enabled");
+      }
+    });
+  } else {
+    window.addEventListener("devicemotion", onMotion);
+    status("Motion enabled");
+  }
+}
+
+function onMotion(e) {
+  if (!e.accelerationIncludingGravity) return;
+
+  const z = e.accelerationIncludingGravity.z;
+  const delta = Math.abs(z - lastAccel);
+
+  lastAccel = z;
+
+  if (!fishing) {
+    castPower = Math.min(100, castPower + delta * 2);
+    document.getElementById("fill").style.width = castPower + "%";
+  }
+}
+
+function castLine() {
+  if (castPower < 20) {
+    status("Cast harder!");
+    return;
+  }
+
+  fishing = true;
+  document.getElementById("fill").style.width = "0%";
+  status("Line cast... waiting for a bite");
+
+  setTimeout(fishBite, 2000 + Math.random() * 3000);
+}
+
+function fishBite() {
+  status("🐟 Fish on the line!");
+  navigator.vibrate([200, 100, 200]);
+}
+
+function status(text) {
+  document.getElementById("status").innerText = text;
+}
+</script>
+
+</body>
+</html>
